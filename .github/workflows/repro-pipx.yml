@@ -13,6 +13,7 @@ jobs:
 
     # The behavior change affects pipx >= 1.19.3.
     strategy:
+      fail-fast: false
       matrix:
         pipx-version:
           - 1.19.2
