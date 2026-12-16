@@ -1,4 +1,4 @@
-name: Reproduce pipx shared-path error
+name: Test pipx with and without the default ACL
 
 on: workflow_dispatch
 
@@ -13,10 +13,22 @@ jobs:
         with:
           python-version: '3.12.16'
 
-      - name: Install uv with pipx
+      - name: Install pipx and ACL tools
         run: |
           python -m pip install --user pipx==1.19.3
+          if ! command -v getfacl >/dev/null || ! command -v setfacl >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends acl
+          fi
+
+      - name: Reproduce the error after fixing directory modes
+        run: |
+          sudo chmod 0755 /opt "$PIPX_HOME" "$PIPX_HOME/venvs"
+          sudo chown "$(id -u):$(id -g)" "$PIPX_HOME" "$PIPX_HOME/venvs"
           namei -l "$PIPX_HOME/venvs"
+          getfacl -p "$PIPX_HOME/venvs"
+          umask 022
+
           log=$(mktemp)
           if python -m pipx install uv >"$log" 2>&1; then
             cat "$log"
@@ -29,34 +41,15 @@ jobs:
             exit 1
           fi
 
-      - name: Tighten directory permissions and retry
+      - name: Remove only the default ACL and retry
         run: |
-          sudo chmod 0755 / /opt /opt/pipx /opt/pipx/venvs
-          sudo chown "$(id -u):$(id -g)" /opt/pipx /opt/pipx/venvs
-          namei -l "$PIPX_HOME/venvs"
-          umask
-          python - <<'PY'
-          import os
-          import subprocess
-          import sys
-          
-          from pipx.backends import pip
-          from pipx.main import cli
-          from pipx.package_specifier import changeable_by_others
-          
-          original = pip.write_shared_pth
-          
-          def diagnose(root, purelib):
-              resolved = purelib.resolve()
-              print(f"euid={os.geteuid()} absolute={purelib.is_absolute()}", flush=True)
-              print(f"venv={root.resolve()} site-packages={resolved}", flush=True)
-              print(f"within venv: {resolved.is_relative_to(root.resolve())}", flush=True)
-              print(f"first flagged path: {changeable_by_others(resolved)}", flush=True)
-              subprocess.run(["namei", "-l", str(purelib)], check=False)
-              return original(root, purelib)
-          
-          pip.write_shared_pth = diagnose
-          sys.argv[1:] = ["install", "uv"]
-          raise SystemExit(cli())
-          PY
+          acl=$(getfacl -p "$PIPX_HOME/venvs")
+          if ! grep -q '^default:' <<<"$acl"; then
+            echo "::error::No default ACL on the venv parent; the ACL theory was not confirmed."
+            exit 1
+          fi
+          sudo setfacl -k "$PIPX_HOME/venvs"
+          getfacl -p "$PIPX_HOME/venvs"
+          umask 022
+          python -m pipx install uv
           "$PIPX_HOME/venvs/uv/bin/uv" --version
