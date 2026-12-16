@@ -32,7 +32,31 @@ jobs:
       - name: Tighten directory permissions and retry
         run: |
           sudo chmod 0755 / /opt /opt/pipx /opt/pipx/venvs
-          sudo chown "$(id -u):$(id -g)" / /opt /opt/pipx /opt/pipx/venvs
+          sudo chown "$(id -u):$(id -g)" /opt/pipx /opt/pipx/venvs
           namei -l "$PIPX_HOME/venvs"
-          python -m pipx install uv
+          umask
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+          
+          from pipx.backends import pip
+          from pipx.main import cli
+          from pipx.package_specifier import changeable_by_others
+          
+          original = pip.write_shared_pth
+          
+          def diagnose(root, purelib):
+              resolved = purelib.resolve()
+              print(f"euid={os.geteuid()} absolute={purelib.is_absolute()}", flush=True)
+              print(f"venv={root.resolve()} site-packages={resolved}", flush=True)
+              print(f"within venv: {resolved.is_relative_to(root.resolve())}", flush=True)
+              print(f"first flagged path: {changeable_by_others(resolved)}", flush=True)
+              subprocess.run(["namei", "-l", str(purelib)], check=False)
+              return original(root, purelib)
+          
+          pip.write_shared_pth = diagnose
+          sys.argv[1:] = ["install", "uv"]
+          raise SystemExit(cli())
+          PY
           "$PIPX_HOME/venvs/uv/bin/uv" --version
