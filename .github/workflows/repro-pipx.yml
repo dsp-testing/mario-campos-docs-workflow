@@ -49,7 +49,7 @@ jobs:
             exit 1
           fi
           sudo setfacl -k "$PIPX_HOME/venvs"
-          getfacl -p "$PIPX_HOME/venvs"
+          getfacl -p /opt /opt/pipx /opt/pipx/venvs
           umask 022
           python -m pipx install uv
           "$PIPX_HOME/venvs/uv/bin/uv" --version
