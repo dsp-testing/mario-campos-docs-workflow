@@ -15,7 +15,7 @@ jobs:
 
       - name: Install pipx and ACL tools
         run: |
-          python -m pip install --user pipx==1.19.3
+          python -m pip install --user pipx==1.19.4
           if ! command -v getfacl >/dev/null || ! command -v setfacl >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends acl
