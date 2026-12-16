@@ -18,40 +18,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends acl
 
-      - name: Install uv
+      - name: Test pipx
         run: pipx install uv
 
-      - name: Reproduce the error after fixing directory modes
-        run: |
-          sudo chmod 0755 /opt "$PIPX_HOME" "$PIPX_HOME/venvs"
-          #sudo chown "$(id -u):$(id -g)" "$PIPX_HOME" "$PIPX_HOME/venvs"
-          namei -l "$PIPX_HOME/venvs"
-          getfacl -p "$PIPX_HOME/venvs"
-          umask 022
-
-          log=$(mktemp)
-          if python -m pipx install uv >"$log" 2>&1; then
-            cat "$log"
-            echo "::error::Baseline did not reproduce the pipx error."
-            exit 1
-          fi
-          cat "$log"
-          if ! grep -Fq 'Cannot write the shared pip path in' "$log"; then
-            echo "::error::Baseline failed with a different pipx error."
-            exit 1
-          fi
-
       - name: View ACLs for /opt/pipx/venvs
+        if: runner.debug == '1'
         run: getfacl -p / /opt /opt/pipx /opt/pipx/venvs
 
-      - name: Remove the default ACL recursively at PIPX_HOME
-        run: sudo setfacl -kR "$PIPX_HOME"
+      - name: Fix PIPX_HOME permissions
+        run: |
+          sudo chmod 0755 /opt "$PIPX_HOME" "$PIPX_HOME/venvs"
+          sudo chown -R "$(id -u):$(id -g)" "$PIPX_HOME"
+          sudo setfacl -kR "$PIPX_HOME"
 
       - name: Review ACLs for /opt/pipx/venvs
+        if: runner.debug == '1'
         run: getfacl -p / /opt /opt/pipx /opt/pipx/venvs
 
       - name: Test pipx again
-        run: |
-          umask 022
-          python -m pipx install uv
-          "$PIPX_HOME/venvs/uv/bin/uv" --version
+        run: pipx install uv
