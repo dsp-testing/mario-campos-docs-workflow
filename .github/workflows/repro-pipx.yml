@@ -1,6 +1,8 @@
 name: Test pipx with and without the default ACL
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
 
 jobs:
   reproduce:
@@ -23,8 +25,8 @@ jobs:
 
       - name: Reproduce the error after fixing directory modes
         run: |
-          #sudo chmod 0755 /opt "$PIPX_HOME" "$PIPX_HOME/venvs"
-          sudo chown "$(id -u):$(id -g)" "$PIPX_HOME" "$PIPX_HOME/venvs"
+          sudo chmod 0755 /opt "$PIPX_HOME" "$PIPX_HOME/venvs"
+          #sudo chown "$(id -u):$(id -g)" "$PIPX_HOME" "$PIPX_HOME/venvs"
           namei -l "$PIPX_HOME/venvs"
           getfacl -p "$PIPX_HOME/venvs"
           umask 022
