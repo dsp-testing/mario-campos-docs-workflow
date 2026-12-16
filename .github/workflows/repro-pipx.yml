@@ -36,7 +36,6 @@ jobs:
       # some reason) due to a recent behavior change introduced in pipx >= v1.19.3.
       # See: https://pipx.pypa.io/latest/how-to/troubleshoot.html#cannot-write-the-shared-pip-path-in-ci
       - name: Test pipx
-        continue-on-error: true
         run: pipx install uv
 
       - name: View ACLs for /opt/pipx/venvs
@@ -44,6 +43,7 @@ jobs:
         run: getfacl -p / /opt /opt/pipx /opt/pipx/venvs
 
       - name: Fix PIPX_HOME permissions
+        if: failure()
         run: |
           sudo chmod 0755 /opt "$PIPX_HOME" "$PIPX_HOME/venvs"
           sudo chown -R "$(id -u):$(id -g)" "$PIPX_HOME"
@@ -54,4 +54,5 @@ jobs:
         run: getfacl -p / /opt /opt/pipx /opt/pipx/venvs
 
       - name: Test pipx again
+        if: failure()
         run: pipx install uv
