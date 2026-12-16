@@ -4,7 +4,7 @@ on: workflow_dispatch
 
 jobs:
   reproduce:
-    runs-on: ubuntu-24.04-16core
+    runs-on: ubuntu-latest
     env:
       PIPX_HOME: /opt/pipx
       PIPX_BIN_DIR: /opt/pipx_bin
