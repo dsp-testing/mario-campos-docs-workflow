@@ -6,8 +6,8 @@ jobs:
   reproduce:
     runs-on: ubuntu-latest
     env:
-      PIPX_HOME: /opt/pipx
-      PIPX_BIN_DIR: /opt/pipx_bin
+      PIPX_HOME: /home/runner
+      PIPX_BIN_DIR: /home/runner/bin
     steps:
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
         with:
