@@ -1,6 +1,8 @@
 name: Reproduce pipx shared-path error
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
 
 jobs:
   reproduce:
