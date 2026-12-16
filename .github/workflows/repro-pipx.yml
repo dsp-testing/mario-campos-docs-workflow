@@ -5,8 +5,22 @@ on:
   push:
 
 jobs:
-  reproduce:
+  pipx-cannot-write-shared-pipe-error:
+    name: pipx ${{ matrix.pipx-version }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        pipx-version:
+          - 1.19.2
+          - 1.19.3
+          - 1.19.4
+          - 1.20.0
+          - 1.21.0
+          - 1.21.1
+          - 1.21.2
+          - 1.21.3
+          - 1.21.4
+          - 1.21.5
     steps:
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
         with:
@@ -14,11 +28,14 @@ jobs:
 
       - name: Install pipx and ACL tools
         run: |
-          python -m pip install --user pipx==1.19.3
+          python -m pip install --user pipx==${{ matrix.pipx-version }}
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends acl
 
-      - name: pipx fails on ubuntu-latest (but not ubuntu-slim)
+      # `pipx install` fails on `ubuntu-latest` (but not `ubuntu-slim for
+      # some reason) due to a recent behavior change introduced in pipx >= v1.19.3.
+      # See: https://pipx.pypa.io/latest/how-to/troubleshoot.html#cannot-write-the-shared-pip-path-in-ci
+      - name: Test pipx
         continue-on-error: true
         run: pipx install uv
 
