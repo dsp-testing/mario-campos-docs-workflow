@@ -7,7 +7,11 @@ on:
 jobs:
   pipx-cannot-write-shared-pipe-error:
     name: pipx ${{ matrix.pipx-version }}
+
+    # The behavior change is applicable to `ubuntu-latest` but not `ubuntu-slim`.
     runs-on: ubuntu-latest
+
+    # The behavior change affects pipx >= 1.19.3.
     strategy:
       matrix:
         pipx-version:
@@ -21,6 +25,7 @@ jobs:
           - 1.21.3
           - 1.21.4
           - 1.21.5
+
     steps:
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
         with:
@@ -32,14 +37,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends acl
 
-      # `pipx install` fails on `ubuntu-latest` (but not `ubuntu-slim for
-      # some reason) due to a recent behavior change introduced in pipx >= v1.19.3.
+      # `pipx install` fails due to a recent deliberate behavior change.
       # See: https://pipx.pypa.io/latest/how-to/troubleshoot.html#cannot-write-the-shared-pip-path-in-ci
       - name: Test pipx
         run: pipx install uv
 
       - name: View ACLs for /opt/pipx/venvs
-        if: runner.debug == '1'
+        if: failure()
         run: getfacl -p / /opt /opt/pipx /opt/pipx/venvs
 
       - name: Fix PIPX_HOME permissions
@@ -50,7 +54,7 @@ jobs:
           sudo setfacl -kR "$PIPX_HOME"
 
       - name: Review ACLs for /opt/pipx/venvs
-        if: runner.debug == '1'
+        if: failure()
         run: getfacl -p / /opt /opt/pipx /opt/pipx/venvs
 
       - name: Test pipx again
