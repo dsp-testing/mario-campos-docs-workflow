@@ -48,8 +48,8 @@ jobs:
             echo "::error::No default ACL on the venv parent; the ACL theory was not confirmed."
             exit 1
           fi
-          sudo setfacl -k "$PIPX_HOME"
-          getfacl -p /opt /opt/pipx /opt/pipx/venvs
+          getfacl -p / /opt /opt/pipx /opt/pipx/venvs
+          sudo setfacl -k "$PIPX_HOME/venvs"
           umask 022
           python -m pipx install uv
           "$PIPX_HOME/venvs/uv/bin/uv" --version
