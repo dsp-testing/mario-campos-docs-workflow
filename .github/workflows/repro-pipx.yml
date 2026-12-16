@@ -31,8 +31,8 @@ jobs:
 
       - name: Tighten directory permissions and retry
         run: |
-          sudo chmod 0755 /opt /opt/pipx /opt/pipx/venvs
-          sudo chown "$(id -u):$(id -g)" /opt /opt/pipx /opt/pipx/venvs
+          sudo chmod 0755 / /opt /opt/pipx /opt/pipx/venvs
+          sudo chown "$(id -u):$(id -g)" / /opt /opt/pipx /opt/pipx/venvs
           namei -l "$PIPX_HOME/venvs"
           python -m pipx install uv
           "$PIPX_HOME/venvs/uv/bin/uv" --version
